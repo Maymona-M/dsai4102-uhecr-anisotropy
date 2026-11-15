@@ -1,0 +1,9 @@
+RA_deg,Dec_deg,share_of_15_DBSCAN_settings,n_settings,max_cluster_size,passes_70pct,note
+168.1,-77.3,1.0,15.0,1124.0,True,DBSCAN centre group
+115.2,-42.4,0.06666666666666667,1.0,86.0,False,DBSCAN centre group
+27.5,-43.4,0.06666666666666667,1.0,69.0,False,DBSCAN centre group
+20.0,-80.8,0.06666666666666667,1.0,56.0,False,DBSCAN centre group
+71.5,-50.6,0.06666666666666667,1.0,48.0,False,DBSCAN centre group
+13.2,-73.3,,,,,"kNN densest event (k=5, d_k=1.23 deg)"
+97.9,-85.2,,,,,"kNN densest event (k=10, d_k=2.93 deg)"
+357.5,-63.7,,,,,"kNN densest event (k=20, d_k=4.75 deg)"
