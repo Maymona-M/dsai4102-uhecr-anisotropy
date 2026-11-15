@@ -8,7 +8,7 @@
 | A | Asma Riyaz | [Student ID] | Data preprocessing, foundation model, problem/challenges slides |
 | B | Arlene Riona | [Student ID] | Exposure-aware simulations, kNN density, synthetic data |
 | C | Syeda Maymona Mustafa | 60306027 | Clustering algorithms, evaluation, report methodology |
-| D | Rizan | [Student ID] | Significance testing, p-values, final results plots |
+| D | Rizan | 60306369 | Significance testing, p-values, final results plots |
 
 
 ---
@@ -99,6 +99,15 @@ Generated:
 - Robustness plots
 
 ---
+## Significance Testing (`src/significance.py`)
+Run `run_significance.py`, then `run_robustness_detection.py`, then `make_figures_D.py`.
+- Statistics: largest spherical-DBSCAN cluster at 15 (eps, minPts) settings, plus kNN density (k = 5, 10, 20).
+- p = (count of simulated ≥ observed + 1) / (N + 1) over 1000 exposure-aware null skies.
+- Test family m = 18, with Bonferroni and max-statistic (min-p) corrections.
+- Result: no significant anisotropy (best raw p = 0.007, Bonferroni p = 0.126, family-wise p = 0.070).
+- Details, robustness and detection curve: `docs/significance_notes.md`.
+
+---
 
 # Current Status
 
@@ -108,7 +117,7 @@ Generated:
 | Spherical clustering | Complete |
 | Visualisations | Complete |
 | Exposure-aware simulations | In progress |
-| Statistical significance testing | In progress |
+| Statistical significance testing | Complete  |
 | Final report and slides | In progress |
 
 ---
