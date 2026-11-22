@@ -104,7 +104,7 @@ Run `run_significance.py`, then `run_robustness_detection.py`, then `make_figure
 - Statistics: largest spherical-DBSCAN cluster at 15 (eps, minPts) settings, plus kNN density (k = 5, 10, 20).
 - p = (count of simulated ≥ observed + 1) / (N + 1) over 1000 exposure-aware null skies.
 - Test family m = 18, with Bonferroni and max-statistic (min-p) corrections.
-- Result: no significant anisotropy (best raw p = 0.007, Bonferroni p = 0.126, family-wise p = 0.070).
+- Result: no significant anisotropy (best raw p = 0.056, Bonferroni p = 1.00, family-wise p = 0.31). Detects only hotspots of roughly 80+ events
 - Details, robustness and detection curve: `docs/significance_notes.md`.
 
 ---

@@ -5,28 +5,17 @@ Statistic vector per sky (agreed interface: coordinates in, numbers out):
   *  3 x  kNN density  D_k = -(min over events of the k-th neighbour distance), k = 5, 10, 20  [from B]
 For every statistic, LARGER = more clustered, so every test is one-sided upper tail.
 
-simulate_sky / knn_density are imported from src/simulation.py (Person B) when it exists;
-otherwise the fallbacks below (written to B's spec) are used so this file runs stand-alone.
+Null skies come from null_skies_1000.npz and planted skies from planted_skies_500.npz (Person B).
 """
 import numpy as np
 from sklearn.neighbors import BallTree
 from src.clustering import sph_dbscan, summarise, calibrate_minpts
 
-try:                                            # Person B's versions win if present
-    from src.simulation import simulate_sky, knn_density
-    SIM_SOURCE = "src/simulation.py (Person B)"
-except ImportError:
-    SIM_SOURCE = "fallback in src/significance.py (written to B's spec)"
+def knn_density(coords, k):
+    tree = BallTree(coords, metric="haversine")
+    d, _ = tree.query(coords, k=k + 1)
+    return d[:, k]
 
-    def simulate_sky(dec_array, rng):
-        """Exposure-aware null: keep every real declination, draw RA uniformly in [0, 2pi)."""
-        return rng.uniform(0, 2 * np.pi, len(dec_array)), np.asarray(dec_array).copy()
-
-    def knn_density(coords, k):
-        """Angular distance (rad) to the k-th neighbour of each event. coords = (dec, ra) in rad."""
-        tree = BallTree(coords, metric="haversine")
-        d, _ = tree.query(coords, k=k + 1)      # column 0 is the event itself
-        return d[:, k]
 
 KS = (5, 10, 20)
 EPS_LIST = (10, 15, 20, 25, 30)
