@@ -1,15 +1,15 @@
 # Exposure-aware sky simulation: README
 
-Part of the DSAI 4102 project *Anisotropy Detection in UHECR Arrival Directions (Pierre Auger Open Data)*.
+Part of the DSAI 4102 project *Anisotropy Detection in UHECR Arrival Directions (Pierre Auger Phase One data, E ≥ 32 EeV)*.
 
 ## Why these simulations exist
 
-Clustering algorithms (K-means, DBSCAN, kNN anomaly detection) always report clusters, even on random points. So finding a cluster in the real sky proves nothing by itself. We need to know **how big a cluster chance alone can produce**, given that Auger sees some parts of the sky more than others. The simulated skies give us that reference. There are two kinds:
+Clustering algorithms (K-means, DBSCAN, kNN density) always report clusters, even on random points. So finding a cluster in the real sky proves nothing by itself. We need to know **how big a cluster chance alone can produce**, given that Auger sees some parts of the sky more than others. The simulated skies give us that reference. There are two kinds:
 
 | Set | File | What it is | Used for |
 |---|---|---|---|
-| **Null skies** (1000) | `null_skies_1000.npz / .csv` | Skies with **no** real structure, only the detector's exposure bias (H0) | Getting p-values: "is the real result bigger than chance?" |
-| **Planted skies** (500) | `planted_skies_500.npz / .csv` | Null skies with **one fake cluster added**, so the true answer is known | Benchmarking: "can this algorithm find a cluster of this size and spread?" |
+| **Null skies** (1000) | `null_skies_1000.npz` | Skies with **no** real structure, only the detector's exposure bias (H0) | Getting p-values: "is the real result bigger than chance?" |
+| **Planted skies** (500) | `planted_skies_500.npz` | Null skies with **one fake cluster added**, so the true answer is known | Benchmarking: "can this algorithm find a cluster of this size and spread?" |
 
 The null skies are what support the scientific conclusion. The planted skies only show which algorithms and settings are worth trusting.
 
@@ -36,20 +36,16 @@ Input: `events_clean.csv`, all **2,635 events (>= 32 EeV)**. Every simulated sky
 | Centre RA | random 0-360 | Location (random per sky) |
 | Centre Dec | drawn from the real dec distribution | Keeps the cluster where Auger has exposure |
 
-All 16 (n_cluster, sigma) combinations are cycled in turn, so each appears 31-32 times. The sizes and spreads are our own choices, not measured values. They answer the question "if a source looked like this, would we find it?" Small, wide clusters (e.g. 5 events at 30 deg) are barely above background and will mostly be missed by any algorithm.
+All 16 (n_cluster, sigma) combinations are cycled in turn, so each appears 31-32 times. The sizes and spreads are our own choices, not measured values. They answer the question "if a source looked like this, would we find it?" Small, wide clusters (e.g. 5 events at 30 deg) are barely above background and will mostly be missed by any algorithm. Larger hotspots (40, 80 and 160 events at 5°, 10° and 20°) are tested separately in `run_detection_extended.py` in the repository root.
 
 ## Files
 
 - `sky_sim.py`: the simulator (`make_null_skies`, `make_planted_skies`, `make_planted_sky`, `to_xyz`)
-- `generate_skies.py`: regenerates all skies (seeds fixed: null = 42, planted = 1, so everyone gets identical skies)
-- `npz_to_csv.py`: converts the `.npz` files to CSV
-- `run_kmeans.py`: example of running an algorithm over the skies
-- `*.npz`: skies as arrays (fast, small); `*.csv`: the same data readable in pandas
-- `planted_sky_settings.csv`: the cluster size, spread and centre for each planted sky
+- `generate_skies.py`: regenerates all skies (seeds fixed: null = 42, planted = 1). Run from the repository root: `python simulateSkies/generate_skies.py events_clean.csv`
+- `null_skies_1000.npz`, `planted_skies_500.npz` (in the repository root): the generated skies
 
-## File layouts
+## File layout
 
-**`.npz`**
 ```python
 import numpy as np
 null = np.load("null_skies_1000.npz")["skies"]      # (1000, 2635, 2): ra_deg, dec_deg
@@ -58,8 +54,6 @@ d["skies"]        # (500, 2635, 2): ra_deg, dec_deg
 d["is_planted"]   # (500, 2635) bool, True = planted event
 d["n_cluster"], d["sigma_deg"], d["center_ra"], d["center_dec"]   # one value per sky
 ```
-
-**`.csv`** (long format, one row per event per sky): `sky_id, event_idx, ra_deg, dec_deg` (+ `is_planted` in the planted file). Select one sky with `df[df.sky_id == 0]`.
 
 ## Running an algorithm on top
 
@@ -70,17 +64,15 @@ from sky_sim import to_xyz
 X = to_xyz(sky[:, 0], sky[:, 1])        # (2635, 3)
 ```
 
-**1. Significance (null skies).** Pick a statistic (e.g. largest DBSCAN cluster size, or silhouette score). Compute it for the **real** sky, then for each of the 1000 null skies:
+**1. Significance (null skies).** Pick a statistic (e.g. largest DBSCAN cluster size). Compute it for the **real** sky, then for each of the 1000 null skies:
 
 ```python
 p = (np.sum(null_stats >= real_stat) + 1) / (len(null_stats) + 1)
 ```
 
-If you try several parameter settings (eps, k, ...), apply the **Bonferroni correction** over the number of settings.
+If you try several parameter settings (eps, k, ...), correct for the number of settings. The project uses both Bonferroni and a max-statistic (min-p) correction; see `run_significance.py` and `docs/significance_notes.md`.
 
-**2. Benchmark (planted skies).** Run the algorithm on each planted sky and check whether it grouped the `is_planted` events together. Report recovery **by (n_cluster, sigma_deg)**, not as one overall average, since large tight clusters are easy and small wide ones are hard. Also run it on null skies to count false alarms.
-
-See `run_kmeans.py` for a complete working example.
+**2. Benchmark (planted skies).** Run the algorithm on each planted sky and check whether it grouped the `is_planted` events together. Report recovery **by (n_cluster, sigma_deg)**, not as one overall average, since large tight clusters are easy and small wide ones are hard. Also run it on null skies to count false alarms. See `run_robustness_detection.py` for the version used in the report.
 
 ## Caveats
 

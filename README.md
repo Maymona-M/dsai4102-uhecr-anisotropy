@@ -1,131 +1,82 @@
-# UHECR Arrival Direction Clustering Analysis
-## DSAI4102 - Applied Data Mining Group Project
+# Anisotropy Detection in UHECR Arrival Directions Using Spherical Data Mining Methods
+DSAI 4102 – Applied Data Mining, Fall 2026, University of Doha for Science and Technology
 
-## Team Members
+## Team
 
-| Person | Name | Student ID | Role |
+| Person | Name | Student ID | Responsibility |
 |---|---|---|---|
-| A | Asma Riyaz | [Student ID] | Data preprocessing, foundation model, problem/challenges slides |
-| B | Arlene Riona | [Student ID] | Exposure-aware simulations, kNN density, synthetic data |
-| C | Syeda Maymona Mustafa | 60306027 | Clustering algorithms, evaluation, report methodology |
-| D | Rizan | 60306369 | Significance testing, p-values, final results plots |
+| A | Asma Riyaz | 60305750 | Data preprocessing and EDA, foundation-model check |
+| B | Arlene Riona Devasahayarajan | 60304739 | Exposure-aware null and planted skies, kNN density |
+| C | Syeda Maymona Mustafa | 60306027 | Spherical clustering, baselines, evaluation |
+| D | Rizan Arshad Mohammed | 60306369 | Significance testing, robustness, final plots |
 
+## Summary
 
----
+We test whether the arrival directions of 2,635 ultra-high-energy cosmic rays (E ≥ 32 EeV, Pierre Auger Observatory, 2004–2020) contain clustering beyond what the detector's uneven sky coverage produces. Spherical DBSCAN, spherical K-means and kNN angular density are compared against 1,000 exposure-aware simulated skies.
 
-# Overview
+**Result:** no significant clustering at 10°–30° scales. Across 18 tests the best raw p-value is 0.056 (Bonferroni 1.00, family-wise 0.31). Injection tests show a hotspot needs about 80 events within ~5° to be detected.
 
-This project studies whether Ultra-High Energy Cosmic Ray (UHECR) arrival directions contain statistically significant clustering patterns.
+## Data
 
-Since cosmic ray events are observed on a sphere, the project applies sphere-aware clustering methods and compares them against Euclidean baselines. Detected structures are validated using exposure-aware simulated skies to determine whether they are stronger than expected from random fluctuations.
+Raw data are not stored in this repository. Download them from the Pierre Auger Collaboration's Zenodo record:
+https://doi.org/10.5281/zenodo.6759610
 
-The main workflow:
+Place `AugerApJS2022_Yr_JD_UTC_Th_Ph_RA_Dec_E_Expo.dat` and `time_exposure.dat` in the repository root.
 
-1. Data preprocessing and coordinate conversion
-2. Exposure-aware sky simulation
-3. Spherical clustering analysis
-4. Statistical significance testing
-5. Robustness and validation experiments
+`events_clean.csv` (the cleaned output of `01_EDA_Pierre_Auger.ipynb`) is included, so the later steps can be run without the raw files.
 
----
-
-# Repository Structure
+## Repository structure
 
 ```
-dsai4102-uhecr-anisotropy/
-│
-├── data/
-│   └── events_clean.csv          # Cleaned UHECR events
-│
-├── src/
-│   ├── clustering.py             # Clustering algorithms and pipeline
-│   ├── plotting.py               # Sky maps and analysis figures
-│   └── simulation.py             # Exposure-aware simulations
-│
-├── notebooks/
-│   └── 02_clustering_real.ipynb  # Main clustering analysis
-│
-├── results/
-│   └── ...                       # Generated statistics and outputs
-│
-├── figures/
-│   └── ...                       # Generated plots
-│
-├── docs/
-│   ├── preprocessing_notes.md
-│   └── problems_log.md
-│
-└── README.md
+├── 01_EDA_Pierre_Auger.ipynb      # loading, quality checks, EDA → events_clean.csv
+├── 02_clustering_real.ipynb       # spherical DBSCAN, spherical K-means, flat baselines
+├── 03_knn_density.ipynb           # kNN angular density, energy thresholds
+├── 04_foundation_model_A.ipynb    # TabPFN density cross-check (exploratory, not in report)
+├── run_significance.py            # Monte Carlo p-values, 18-test family
+├── run_robustness_detection.py    # robustness across settings, detection on planted skies
+├── run_detection_extended.py      # detection for 40/80/160-event hotspots
+├── make_figures_D.py              # significance and robustness figures
+├── events_clean.csv               # cleaned dataset (2,635 events)
+├── null_skies_1000.npz            # 1,000 exposure-aware null skies
+├── planted_skies_500.npz          # 500 skies with injected hotspots
+├── simulateSkies/                 # sky simulator and generator (see its README)
+├── src/                           # clustering, kNN density, significance, plotting
+├── results/                       # CSV/JSON/NPY outputs
+│   └── old_exact_dec_null/        # results under the earlier exact-declination null
+├── figures/                       # all figures 
+├── docs/significance_notes.md     # significance and robustness details
+├── preprocessing_notes.md         # every preprocessing decision
+├── clustering_notes.md            # clustering decisions and parameter choices
+└── requirements.txt
 ```
 
----
+## How to reproduce
 
-# Methods
+```bash
+pip install -r requirements.txt
+```
 
-## Data Processing
-- Cleaned Pierre Auger Observatory UHECR arrival direction data.
-- Checked invalid values, missing data, and energy thresholds.
-- Converted RA/Dec coordinates into spherical representations.
+Run from the repository root, in this order:
 
-## Clustering (`src/clustering.py`)
-Implemented:
+1. `01_EDA_Pierre_Auger.ipynb` → `events_clean.csv` (skip if using the included file)
+2. `python simulateSkies/generate_skies.py events_clean.csv` → `null_skies_1000.npz`, `planted_skies_500.npz` (fixed seeds: null = 42, planted = 1)
+3. `02_clustering_real.ipynb`
+4. `03_knn_density.ipynb`
+5. `python run_significance.py`
+6. `python run_robustness_detection.py`
+7. `python run_detection_extended.py`
+8. `python make_figures_D.py`
 
-- **Spherical DBSCAN**
-  - Haversine angular distance
-  - Tested different `eps` and `minPts` values
-  - Extracted cluster sizes, noise points, and cluster centres
+`04_foundation_model_A.ipynb` is optional and needs a TabPFN API key (entered at runtime, never saved).
 
-- **Spherical K-means**
-  - Applied K-means on 3D unit vectors
-  - Tested different numbers of clusters (`k=3–7`)
+## Method notes
 
-- **Euclidean baselines**
-  - Standard DBSCAN and K-means on RA/Dec
-  - Used to demonstrate why flat-space clustering is unsuitable for sky data
+- **Null model:** declinations drawn from a KDE of the observed sin(dec) distribution, RA uniform on [0°, 360°). Keeps the detector's coverage, removes any real structure.
+- **minPts calibration:** set from the 95th, 99th and 99.9th percentiles of neighbour counts on simulated skies, so DBSCAN does not chain across the high-exposure band.
+- **p-values:** p = (1 + #{null ≥ observed}) / (N + 1), with Bonferroni and max-statistic corrections over 18 tests.
 
-## Simulation (`src/simulation.py`)
-Generated exposure-aware null skies by:
-- Keeping the observed declination distribution
-- Randomising right ascension
+Full details are in the report and in the notes files above.
 
-These simulations are used to test whether detected clusters are statistically significant.
+## Citation
 
-## Visualisation (`src/plotting.py`)
-Generated:
-- Mollweide sky maps
-- Cluster visualisations
-- k-distance plots
-- Baseline comparison figures
-- Robustness plots
-
----
-## Significance Testing (`src/significance.py`)
-Run `run_significance.py`, then `run_robustness_detection.py`, then `make_figures_D.py`.
-- Statistics: largest spherical-DBSCAN cluster at 15 (eps, minPts) settings, plus kNN density (k = 5, 10, 20).
-- p = (count of simulated ≥ observed + 1) / (N + 1) over 1000 exposure-aware null skies.
-- Test family m = 18, with Bonferroni and max-statistic (min-p) corrections.
-- Result: no significant anisotropy (best raw p = 0.056, Bonferroni p = 1.00, family-wise p = 0.31). Detects only hotspots of roughly 80+ events
-- Details, robustness and detection curve: `docs/significance_notes.md`.
-
----
-
-# Current Status
-
-| Component | Status |
-|---|---|
-| Data preprocessing | Complete |
-| Spherical clustering | Complete |
-| Visualisations | Complete |
-| Exposure-aware simulations | In progress |
-| Statistical significance testing | Complete  |
-| Final report and slides | In progress |
-
----
-
-# Reproducibility
-
-1. Install required Python packages.
-2. Run preprocessing to generate cleaned data.
-3. Run simulation generation.
-4. Execute clustering notebook.
-5. Run significance analysis.
+Data: The Pierre Auger Collaboration, *Astrophys. J.* 935, 170 (2022), doi:10.3847/1538-4357/ac7d4e; data doi:10.5281/zenodo.6759610.
