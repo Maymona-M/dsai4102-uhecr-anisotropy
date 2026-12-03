@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+joblib
+# optional, only for 04_foundation_model_A.ipynb
+tabpfn
+tabpfn-extensions
